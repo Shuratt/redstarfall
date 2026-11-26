@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Red Starfall — Retro Game Boy RPG</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+  <link rel="stylesheet" href="./styles/ui.css" />
+</head>
+<body>
+  <div class="gb-shell">
+    <div class="top-bar">
+      <span class="brand">RED STARFALL</span>
+      <div class="sys-controls">
+        <button id="btn-palette" class="sys-btn">Palette: Red Starfall</button>
+        <button id="btn-mute" class="sys-btn">Audio: ON</button>
+        <input id="vol-slider" type="range" min="0" max="100" value="35" title="Volume" />
+      </div>
+    </div>
+
+    <div class="screen-bezel">
+      <div class="power-led"><span class="dot"></span> BATTERY</div>
+      <div class="screen-viewport">
+        <canvas id="game-canvas" width="160" height="144"></canvas>
+        <div id="ui-overlay" class="ui-overlay hidden"></div>
+        <div id="toast-banner" class="toast-banner"></div>
+      </div>
+    </div>
+
+    <div class="controls-deck">
+      <div class="dpad">
+        <button class="dpad-btn up" data-gb-btn="UP">▲</button>
+        <button class="dpad-btn left" data-gb-btn="LEFT">◀</button>
+        <button class="dpad-btn right" data-gb-btn="RIGHT">▶</button>
+        <button class="dpad-btn down" data-gb-btn="DOWN">▼</button>
+      </div>
+
+      <div class="meta-btns">
+        <button class="pill-btn" data-gb-btn="SELECT">SELECT</button>
+        <button class="pill-btn" data-gb-btn="START">MENU</button>
+      </div>
+
+      <div class="ab-btns">
+        <button class="round-btn" data-gb-btn="B">B</button>
+        <button class="round-btn primary" data-gb-btn="A">A</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
