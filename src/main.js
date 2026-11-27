@@ -20,6 +20,7 @@ import { CombatSystem } from './systems/combatSystem.js';
 import { CutsceneSystem } from './systems/cutscene.js';
 import { SpriteRenderer } from './ui/spriteRenderer.js';
 import { VfxManager } from './ui/vfxManager.js';
+import { AtmosphereManager } from './ui/atmosphereManager.js';
 import { BootScreen } from './ui/bootScreen.js';
 import { CutsceneRenderer } from './ui/cutscene_renderer.js';
 import { HudRenderer } from './ui/hudRenderer.js';
@@ -48,6 +49,7 @@ const questSystem = new QuestSystem(eventBus);
 const puzzleSystem = new PuzzleSystem(eventBus);
 const spriteRenderer = new SpriteRenderer();
 const vfxManager = new VfxManager(eventBus);
+const atmosphere = new AtmosphereManager();
 const hudRenderer = new HudRenderer();
 const bootScreen = new BootScreen(eventBus, stateMachine);
 const cutsceneRenderer = new CutsceneRenderer();
@@ -140,6 +142,11 @@ stateMachine.register(STATE_IDS.EXPLORE, {
       stateMachine.transition(STATE_IDS.MENU);
       return;
     }
+    if (input.consumePress(INPUT_ACTIONS.SELECT)) {
+      const nextPhase = atmosphere.cycleTimePhase();
+      uiController.showToast(`Time: ${nextPhase}`);
+      return;
+    }
     if (input.consumePress(INPUT_ACTIONS.A)) {
       explorationSystem.interact(gameState);
       return;
@@ -153,8 +160,8 @@ stateMachine.register(STATE_IDS.EXPLORE, {
   render: (c) => {
     const pal = uiController.getPalette();
     const mapData = MAPS[gameState.player.mapId];
-    spriteRenderer.renderWorld(c, gameState, mapData, puzzleSystem, pal);
-    hudRenderer.renderExploreHud(c, gameState, mapData, pal);
+    spriteRenderer.renderWorld(c, gameState, mapData, puzzleSystem, pal, atmosphere);
+    hudRenderer.renderExploreHud(c, gameState, mapData, pal, atmosphere.getPhaseName());
   },
 });
 
@@ -244,7 +251,10 @@ stateMachine.register(STATE_IDS.VICTORY, {
 
 // Start Boot & Loop
 bootScreen.reset();
-const testScene = new URLSearchParams(window.location.search).get('testScene');
+const params = new URLSearchParams(window.location.search);
+const testScene = params.get('testScene');
+const testPhase = params.get('testPhase');
+if (testPhase) atmosphere.setPhase(testPhase.toUpperCase());
 if (testScene === 'explore') {
   stateMachine.transition(STATE_IDS.EXPLORE);
 } else if (testScene === 'battle') {
@@ -255,6 +265,7 @@ if (testScene === 'explore') {
 const loop = new GameLoop(
   (dt) => {
     spriteRenderer.update(dt);
+    atmosphere.update(dt);
     vfxManager.update(dt);
     stateMachine.update(dt);
     input.clearFrame();

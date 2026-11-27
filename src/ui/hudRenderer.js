@@ -6,7 +6,7 @@ import { CANVAS_WIDTH, MAP_IDS } from '../data/ids.js';
 import { drawBattleBackground, drawDropShadow, drawGbFrame } from './pixel_fx.js';
 
 export class HudRenderer {
-  renderExploreHud(ctx, gameState, mapData, palette) {
+  renderExploreHud(ctx, gameState, mapData, palette, phaseName = 'DAY', atmosphere = null) {
     ctx.fillStyle = palette.c3;
     ctx.fillRect(0, 0, CANVAS_WIDTH, 22);
     ctx.fillStyle = palette.c2;
@@ -16,8 +16,11 @@ export class HudRenderer {
     ctx.font = 'bold 12px monospace';
     ctx.fillText(mapData.name.toUpperCase(), 8, 15);
     ctx.textAlign = 'right';
-    ctx.fillText(`${gameState.gold}G`, CANVAS_WIDTH - 8, 15);
+    ctx.fillText(`${phaseName} · ${gameState.gold}G`, CANVAS_WIDTH - 8, 15);
     ctx.textAlign = 'left';
+
+    // Sky glyph (sun/moon) + weather icon
+    if (atmosphere) atmosphere.renderSkyGlyph(ctx, CANVAS_WIDTH - 32, 3, palette);
   }
 
   renderBattleScene(ctx, battle, gameState, spriteRenderer, vfxManager, palette) {
@@ -48,14 +51,14 @@ export class HudRenderer {
       ctx.fillRect(bx, by, Math.round(barW * ratio), 4);
     });
 
-    const frame = Math.floor(spriteRenderer.animTime * 2) % 2;
+    const frame = Math.floor(spriteRenderer.animTime * 4) % 4;  // 4-frame walk
     battle.allies.forEach((ally, idx) => {
       const ax = 44 + idx * 92;
       const ay = 148;
       vfxManager.setTargetPos(ally.uid, ax + 16, ay + 16);
       if (ally.ref.hp <= 0) return;
       drawDropShadow(ctx, ax + 16, ay + 29, 9, 3, palette.c2);
-      ctx.drawImage(spriteRenderer._getChar(ally.ref.id, frame, palette), ax, ay);
+      ctx.drawImage(spriteRenderer._getChar(ally.ref.id, frame, palette, ally.ref.equipment), ax, ay);
     });
 
     // Framed Game Boy battle log box
