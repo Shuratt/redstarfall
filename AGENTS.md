@@ -28,8 +28,14 @@ node scripts/verify-data.mjs
 ```text
 redstarfall/
 ├── AGENTS.md                 # Architecture map, conventions, schemas, invariants
+├── STYLE.md                  # 4-tone Game Boy palette HEX, grid sizes, ComfyUI workflow rules
 ├── docs/
 │   └── visual_style.md       # 4-tone Game Boy visual conventions & cutscene registry
+├── style_refs/               # Visual reference images & extracted pixel-art exemplars
+├── pipeline/
+│   ├── workflow_api.json     # ComfyUI API workflow (IPAdapter + PixelArt checkpoint)
+│   ├── generate_assets.py    # ComfyUI orchestrator, nearest-neighbor quantizer & sheet packer
+│   └── output/               # Generated sprite sheets & animations.json
 ├── index.html                # Entry point (Game Boy shell + 160x144 canvas + UI overlays)
 ├── styles/
 │   ├── main.css              # Game Boy bezel, responsive scaling, pixel-perfect canvas, retro typography
