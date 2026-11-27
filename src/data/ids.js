@@ -6,9 +6,9 @@
 
 export const MAX_PARTY_SIZE = 3;
 export const MAX_ENEMIES_PER_BATTLE = 3;
-export const TILE_SIZE = 16;
-export const CANVAS_WIDTH = 160;
-export const CANVAS_HEIGHT = 144;
+export const TILE_SIZE = 32;
+export const CANVAS_WIDTH = 320;
+export const CANVAS_HEIGHT = 288;
 
 export const STATE_IDS = Object.freeze({
   BOOT: 'BOOT',

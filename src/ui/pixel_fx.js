@@ -48,31 +48,29 @@ export function drawGbFrame(ctx, x, y, w, h, palette) {
 }
 
 export function drawBattleBackground(ctx, isDungeon, isBoss, animTime, palette) {
-  // Clean Final Fantasy Legend / SaGa-style high-contrast upper stage
+  // Clean Final Fantasy Legend / SaGa-style high-contrast upper stage (320x288)
   ctx.fillStyle = palette.c0;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, 60);
+  ctx.fillRect(0, 0, CANVAS_WIDTH, 120);
 
   if (isDungeon) {
-    // Subtle dithered upper dungeon ceiling band (leaves center stage clean for monster sprites)
-    drawDitherRect(ctx, 0, 0, CANVAS_WIDTH, 10, palette.c2, palette.c0, 2);
+    drawDitherRect(ctx, 0, 0, CANVAS_WIDTH, 18, palette.c2, palette.c0, 2);
     ctx.fillStyle = palette.c3;
-    ctx.fillRect(0, 10, CANVAS_WIDTH, 1);
+    ctx.fillRect(0, 18, CANVAS_WIDTH, 2);
     if (isBoss) {
-      drawStarSparkle(ctx, 18, 22, animTime * 3, palette.accent);
-      drawStarSparkle(ctx, 142, 22, animTime * 3 + 1, palette.accent);
+      drawStarSparkle(ctx, 32, 42, animTime * 3, palette.accent);
+      drawStarSparkle(ctx, 288, 42, animTime * 3 + 1, palette.accent);
     }
   }
 
   // Ground arena floor
   ctx.fillStyle = palette.c1;
-  ctx.fillRect(0, 60, CANVAS_WIDTH, CANVAS_HEIGHT - 60);
+  ctx.fillRect(0, 120, CANVAS_WIDTH, CANVAS_HEIGHT - 120);
   ctx.fillStyle = palette.c3;
-  ctx.fillRect(0, 59, CANVAS_WIDTH, 2);
+  ctx.fillRect(0, 118, CANVAS_WIDTH, 3);
 
-  // Subtle ground tufts
   ctx.fillStyle = palette.c2;
-  for (let gx = 10; gx < CANVAS_WIDTH; gx += 24) {
-    ctx.fillRect(gx, 72, 4, 1);
-    ctx.fillRect(gx + 10, 88, 5, 1);
+  for (let gx = 18; gx < CANVAS_WIDTH; gx += 44) {
+    ctx.fillRect(gx, 140, 8, 2);
+    ctx.fillRect(gx + 20, 172, 10, 2);
   }
 }
