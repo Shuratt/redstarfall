@@ -33,15 +33,15 @@ export class HudRenderer {
     const spacing = Math.floor(CANVAS_WIDTH / (count + 1));
     battle.enemies.forEach((enemy, idx) => {
       const cx = spacing * (idx + 1);
-      const cy = enemy.isBoss ? 34 : 38;
+      const cy = enemy.isBoss ? 31 : 38;
       vfxManager.setTargetPos(enemy.uid, cx, cy);
       if (enemy.hp <= 0) return;
       spriteRenderer.drawBattleEnemy(ctx, enemy, cx, cy, palette);
 
-      // Enemy HP bar with dark outline
+      // Enemy HP bar above sprite so it never overlaps feet/shadow
       const barW = enemy.isBoss ? 44 : 28;
       const bx = (cx - barW / 2) | 0;
-      const by = enemy.isBoss ? 55 : 53;
+      const by = enemy.isBoss ? 7 : 12;
       ctx.fillStyle = palette.c3;
       ctx.fillRect(bx - 1, by - 1, barW + 2, 5);
       ctx.fillStyle = palette.c0;
@@ -66,9 +66,21 @@ export class HudRenderer {
     drawGbFrame(ctx, 2, 100, CANVAS_WIDTH - 4, 42, palette);
     ctx.fillStyle = palette.c3;
     ctx.font = '7px monospace';
-    const logs = battle.logs.slice(-3);
-    logs.forEach((line, i) => {
-      ctx.fillText(line.slice(0, 24), 8, 112 + i * 10);
-    });
+    const logs = battle.logs.slice(-2);
+    let row = 0;
+    for (const line of logs) {
+      if (row >= 3) break;
+      if (line.length <= 23) {
+        ctx.fillText(line, 8, 112 + row * 10);
+        row++;
+      } else {
+        ctx.fillText(line.slice(0, 23), 8, 112 + row * 10);
+        row++;
+        if (row < 3) {
+          ctx.fillText(line.slice(23, 46).trimStart(), 8, 112 + row * 10);
+          row++;
+        }
+      }
+    }
   }
 }

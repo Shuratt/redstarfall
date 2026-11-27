@@ -36,7 +36,7 @@ export function createInitialGameState() {
     player: {
       mapId: MAP_IDS.STARFALL_VILLAGE,
       x: 8,
-      y: 7,
+      y: 5,
       facing: 'DOWN',
       stepCounter: 0,
     },

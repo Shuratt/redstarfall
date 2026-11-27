@@ -32,6 +32,7 @@ redstarfall/
 ├── docs/
 │   └── visual_style.md       # 4-tone Game Boy visual conventions & cutscene registry
 ├── style_refs/               # Visual reference images & extracted pixel-art exemplars
+├── assets_src/               # Per-category (_standards/) & per-asset (<id_asset>/) visual references
 ├── pipeline/
 │   ├── workflow_api.json     # ComfyUI API workflow (IPAdapter + PixelArt checkpoint)
 │   ├── generate_assets.py    # ComfyUI orchestrator, nearest-neighbor quantizer & sheet packer

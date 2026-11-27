@@ -244,6 +244,12 @@ stateMachine.register(STATE_IDS.VICTORY, {
 
 // Start Boot & Loop
 bootScreen.reset();
+const testScene = new URLSearchParams(window.location.search).get('testScene');
+if (testScene === 'explore') {
+  stateMachine.transition(STATE_IDS.EXPLORE);
+} else if (testScene === 'battle') {
+  stateMachine.transition(STATE_IDS.BATTLE, { enemyIds: ['MALAKOR_THE_FALLEN'], isBoss: true });
+}
 const loop = new GameLoop(
   (dt) => {
     spriteRenderer.update(dt);
