@@ -1,19 +1,66 @@
 /**
- * Procedural Pixel-Art Sprite & Tilemap Renderer (160x144 Game Boy Canvas).
- * Features 4-tone dithering, 1px dark outlines, drop shadows, and detailed boss art.
- * Dependencies: ids.js, pixel_fx.js.
+ * Cached 4-Tone Pixel-Matrix Sprite & Tilemap Renderer (160x144 Game Boy Canvas).
+ * Compiles string-grid pixel matrices from src/data/sprites.js into offscreen canvases per palette.
+ * Dependencies: ids.js, sprites.js, pixel_fx.js.
  */
 import { CANVAS_HEIGHT, CANVAS_WIDTH, MAP_IDS, TILE_SIZE } from '../data/ids.js';
+import { CHAR_SPRITES, ENEMY_SPRITES, TILE_SPRITES } from '../data/sprites.js';
 import { drawDropShadow, drawStarSparkle } from './pixel_fx.js';
 
 export class SpriteRenderer {
   constructor() {
     this.animTime = 0;
     this.cameraOffsetY = 0;
+    this._cache = new Map();
   }
 
   update(dt) {
     this.animTime += dt;
+  }
+
+  _getCompiled(key, matrix, palette) {
+    const cacheKey = `${palette.id}:${key}`;
+    if (this._cache.has(cacheKey)) return this._cache.get(cacheKey);
+
+    const h = matrix.length;
+    const w = matrix[0]?.length || 0;
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+
+    const colorMap = {
+      '0': palette.c0,
+      '1': palette.c1,
+      '2': palette.c2,
+      '3': palette.c3,
+      'A': palette.accent,
+    };
+
+    for (let y = 0; y < h; y++) {
+      const row = matrix[y];
+      for (let x = 0; x < w; x++) {
+        const ch = row[x];
+        const col = colorMap[ch];
+        if (col) {
+          octx.fillStyle = col;
+          octx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+
+    this._cache.set(cacheKey, off);
+    return off;
+  }
+
+  drawMatrix(ctx, key, matrix, x, y, palette, scale = 1) {
+    const img = this._getCompiled(key, matrix, palette);
+    if (scale === 1) {
+      ctx.drawImage(img, x | 0, y | 0);
+    } else {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, x | 0, y | 0, (img.width * scale) | 0, (img.height * scale) | 0);
+    }
   }
 
   renderWorld(ctx, gameState, mapData, puzzleSystem, palette) {
@@ -47,11 +94,10 @@ export class SpriteRenderer {
       }
     }
 
-    // Puzzles
     for (const p of mapData.puzzles || []) {
       if (p.type === 'BLOCK') {
         const pos = puzzleSystem.getBlockPos(gameState, mapData.id, p);
-        this._drawBlock(ctx, pos.x * TILE_SIZE - camX, pos.y * TILE_SIZE - camY, palette);
+        this.drawMatrix(ctx, 'T_BLOCK', TILE_SPRITES.BLOCK, pos.x * TILE_SIZE - camX, pos.y * TILE_SIZE - camY, palette);
       } else if (p.type === 'PLATE') {
         const active = (gameState.puzzleStates[p.group] || []).includes(p.id);
         this._drawPlate(ctx, p.x * TILE_SIZE - camX, p.y * TILE_SIZE - camY, active, palette);
@@ -65,121 +111,54 @@ export class SpriteRenderer {
       }
     }
 
-    // Chests
     for (const chest of mapData.chests || []) {
       const opened = gameState.openedChests.includes(chest.id);
-      this._drawChest(ctx, chest.x * TILE_SIZE - camX, chest.y * TILE_SIZE - camY, opened, palette);
+      this.drawMatrix(
+        ctx,
+        opened ? 'T_CHEST_OPEN' : 'T_CHEST_CLOSED',
+        opened ? TILE_SPRITES.CHEST_OPEN : TILE_SPRITES.CHEST_CLOSED,
+        chest.x * TILE_SIZE - camX,
+        chest.y * TILE_SIZE - camY,
+        palette
+      );
     }
 
-    // NPCs
     for (const npc of mapData.npcs || []) {
       if (npc.hideIfFlag && gameState.flags[npc.hideIfFlag]) continue;
       this._drawEntity(ctx, npc.sprite, npc.x * TILE_SIZE - camX, npc.y * TILE_SIZE - camY, palette);
     }
 
-    // Player
     this._drawPlayer(
       ctx,
       gameState.player.x * TILE_SIZE - camX,
       gameState.player.y * TILE_SIZE - camY,
-      gameState.player.facing,
       palette
     );
   }
 
   _drawTile(ctx, ch, tx, ty, sx, sy, gameState, mapData, isDungeon, palette) {
-    ctx.fillStyle = isDungeon ? palette.c1 : palette.c0;
-    ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
+    const baseKey = isDungeon ? 'T_DFLOOR' : 'T_GRASS';
+    const baseMat = isDungeon ? TILE_SPRITES.DUNGEON_FLOOR : TILE_SPRITES.GRASS;
+    this.drawMatrix(ctx, baseKey, baseMat, sx, sy, palette);
 
-    if (ch === '.') {
-      if (isDungeon) {
-        // Stone floor tile seams & subtle dither
-        ctx.fillStyle = palette.c2;
-        if ((tx + ty) % 2 === 0) {
-          ctx.fillRect(sx, sy, TILE_SIZE, 1);
-          ctx.fillRect(sx, sy, 1, TILE_SIZE);
-        }
-        if ((tx * 3 + ty) % 5 === 0) {
-          ctx.fillRect(sx + 5, sy + 6, 3, 1);
-          ctx.fillRect(sx + 9, sy + 11, 2, 1);
-        }
-      } else {
-        // Overworld grass tufts
-        ctx.fillStyle = palette.c1;
-        if ((tx + ty) % 2 === 0) {
-          ctx.fillRect(sx + 3, sy + 5, 2, 2);
-          ctx.fillRect(sx + 6, sy + 6, 1, 2);
-          ctx.fillRect(sx + 10, sy + 11, 2, 2);
-        } else if ((tx * 5 + ty) % 7 === 0) {
-          ctx.fillStyle = palette.c2;
-          ctx.fillRect(sx + 7, sy + 8, 2, 2);
-        }
-      }
-    } else if (ch === ',') {
-      // Cobblestone path
-      ctx.fillStyle = palette.c1;
-      ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(sx + 2, sy + 2, 5, 4);
-      ctx.fillRect(sx + 9, sy + 3, 5, 4);
-      ctx.fillRect(sx + 3, sy + 9, 5, 5);
-      ctx.fillRect(sx + 10, sy + 10, 4, 4);
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(sx + 2, sy + 6, 5, 1);
-      ctx.fillRect(sx + 9, sy + 7, 5, 1);
+    if (ch === ',') {
+      this.drawMatrix(ctx, 'T_PATH', TILE_SPRITES.PATH, sx, sy, palette);
     } else if (ch === '#' || ch === 'F') {
       if (isDungeon) {
-        // Dungeon brick wall with mortar & top bevel
-        ctx.fillStyle = palette.c3;
-        ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
-        ctx.fillStyle = palette.c2;
-        ctx.fillRect(sx + 1, sy + 1, 14, 6);
-        ctx.fillRect(sx + 1, sy + 9, 6, 6);
-        ctx.fillRect(sx + 9, sy + 9, 6, 6);
-        ctx.fillStyle = palette.c1;
-        ctx.fillRect(sx + 2, sy + 2, 12, 1);
+        this.drawMatrix(ctx, 'T_DWALL', TILE_SPRITES.DUNGEON_WALL, sx, sy, palette);
       } else {
-        // Lush 4-tone tree canopy + trunk + drop shadow
-        ctx.fillStyle = palette.c2;
-        ctx.fillRect(sx + 2, sy + 12, 12, 3);
-        ctx.fillStyle = palette.c3;
-        ctx.fillRect(sx + 2, sy + 1, 12, 12);
-        ctx.fillRect(sx + 1, sy + 3, 14, 8);
-        ctx.fillStyle = palette.c2;
-        ctx.fillRect(sx + 3, sy + 2, 10, 9);
-        ctx.fillStyle = palette.c1;
-        ctx.fillRect(sx + 4, sy + 3, 4, 4);
-        ctx.fillRect(sx + 9, sy + 4, 3, 3);
-        ctx.fillStyle = palette.c3;
-        ctx.fillRect(sx + 6, sy + 12, 4, 4);
+        this.drawMatrix(ctx, 'T_TREE', TILE_SPRITES.TREE, sx, sy, palette);
         if (ch === 'F') {
-          // Subtle petal/gap hint for illusory tree
           ctx.fillStyle = palette.c0;
           ctx.fillRect(sx + 7, sy + 14, 2, 2);
         }
       }
     } else if (ch === 'S') {
-      // Stairs / Warp pad
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(sx + 1, sy + 1, 14, 14);
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(sx + 3, sy + 3, 10, 2);
-      ctx.fillStyle = palette.c1;
-      ctx.fillRect(sx + 3, sy + 7, 10, 2);
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(sx + 3, sy + 11, 10, 2);
+      this.drawMatrix(ctx, 'T_STAIRS', TILE_SPRITES.STAIRS, sx, sy, palette);
     } else if (ch === 'D') {
       const door = (mapData.doors || []).find((d) => d.x === tx && d.y === ty);
       if (door && gameState.flags[door.flag]) return;
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(sx, sy, TILE_SIZE, TILE_SIZE);
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(sx + 2, sy + 1, 12, 14);
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(sx + 2, sy + 5, 12, 2);
-      ctx.fillRect(sx + 2, sy + 10, 12, 2);
-      ctx.fillStyle = palette.accent;
-      ctx.fillRect(sx + 10, sy + 7, 2, 3);
+      this.drawMatrix(ctx, 'T_DOOR', TILE_SPRITES.DOOR, sx, sy, palette);
     } else if (ch === 'B') {
       const barrier = (mapData.barriers || []).find((b) => b.x === tx && b.y === ty);
       if (barrier && gameState.flags[barrier.flag]) return;
@@ -188,42 +167,12 @@ export class SpriteRenderer {
       const pulse = Math.floor(this.animTime * 4) % 2;
       ctx.fillStyle = palette.accent;
       ctx.fillRect(sx + 2 + pulse, sy + 2, 12 - pulse * 2, 12);
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(sx + 6, sy + 4, 4, 8);
+      drawStarSparkle(ctx, sx + 8, sy + 8, this.animTime * 5, palette.c0);
     } else if (ch === 'C') {
       const sw = (mapData.secretWalls || []).find((s) => s.x === tx && s.y === ty);
       if (sw && gameState.flags[sw.flag]) return;
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(sx + 1, sy + 1, 14, 14);
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(sx + 6, sy + 2, 2, 4);
-      ctx.fillRect(sx + 8, sy + 6, 2, 4);
-      ctx.fillRect(sx + 5, sy + 10, 3, 4);
+      this.drawMatrix(ctx, 'T_CRACK', TILE_SPRITES.CRACKED_WALL, sx, sy, palette);
     }
-  }
-
-  _drawChest(ctx, sx, sy, opened, palette) {
-    drawDropShadow(ctx, sx + 8, sy + 14, 6, 2, palette.c2);
-    ctx.fillStyle = palette.c3;
-    ctx.fillRect(sx + 2, sy + 3, 12, 11);
-    ctx.fillStyle = opened ? palette.c1 : palette.c2;
-    ctx.fillRect(sx + 3, sy + 4, 10, 9);
-    ctx.fillStyle = palette.c3;
-    ctx.fillRect(sx + 3, sy + 7, 10, 1);
-    ctx.fillStyle = opened ? palette.c3 : palette.accent;
-    ctx.fillRect(sx + 7, sy + 6, 2, 4);
-  }
-
-  _drawBlock(ctx, sx, sy, palette) {
-    drawDropShadow(ctx, sx + 8, sy + 15, 6, 1, palette.c3);
-    ctx.fillStyle = palette.c3;
-    ctx.fillRect(sx + 1, sy + 1, 14, 14);
-    ctx.fillStyle = palette.c2;
-    ctx.fillRect(sx + 2, sy + 2, 12, 12);
-    ctx.fillStyle = palette.c1;
-    ctx.fillRect(sx + 3, sy + 3, 10, 8);
-    ctx.fillStyle = palette.c0;
-    ctx.fillRect(sx + 4, sy + 4, 4, 2);
   }
 
   _drawPlate(ctx, sx, sy, active, palette) {
@@ -255,35 +204,9 @@ export class SpriteRenderer {
     ctx.fillText(id[0], sx + 6, sy + 13);
   }
 
-  _drawPlayer(ctx, sx, sy, facing, palette) {
+  _drawPlayer(ctx, sx, sy, palette) {
     const bob = Math.floor(this.animTime * 4) % 2;
-    drawDropShadow(ctx, sx + 8, sy + 14, 5, 2, palette.c2);
-    // Dark outline silhouette
-    ctx.fillStyle = palette.c3;
-    ctx.fillRect(sx + 4, sy + 1 + bob, 8, 13);
-    ctx.fillRect(sx + 3, sy + 4 + bob, 10, 8);
-    // Crimson headband
-    ctx.fillStyle = palette.accent;
-    ctx.fillRect(sx + 4, sy + 3 + bob, 8, 2);
-    // Face
-    ctx.fillStyle = palette.c0;
-    ctx.fillRect(sx + 5, sy + 5 + bob, 6, 4);
-    // Tunic
-    ctx.fillStyle = palette.c2;
-    ctx.fillRect(sx + 4, sy + 9 + bob, 8, 4);
-    // Eyes
-    ctx.fillStyle = palette.c3;
-    if (facing === 'DOWN') {
-      ctx.fillRect(sx + 6, sy + 6 + bob, 1, 2);
-      ctx.fillRect(sx + 9, sy + 6 + bob, 1, 2);
-    } else if (facing === 'LEFT') {
-      ctx.fillRect(sx + 5, sy + 6 + bob, 2, 2);
-    } else if (facing === 'RIGHT') {
-      ctx.fillRect(sx + 9, sy + 6 + bob, 2, 2);
-    }
-    // Sword hilt
-    ctx.fillStyle = palette.c0;
-    ctx.fillRect(sx + 12, sy + 7 + bob, 2, 5);
+    this.drawMatrix(ctx, 'C_KAEL', CHAR_SPRITES.KAEL, sx, sy + bob, palette);
   }
 
   _drawEntity(ctx, sprite, sx, sy, palette) {
@@ -294,8 +217,7 @@ export class SpriteRenderer {
       ctx.fillRect(sx + 5, sy + 2 + bob, 6, 11);
       ctx.fillStyle = palette.accent;
       ctx.fillRect(sx + 6, sy + 4 + bob, 4, 7);
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(sx + 7, sy + 5 + bob, 1, 4);
+      drawStarSparkle(ctx, sx + 8, sy + 7 + bob, this.animTime * 4, palette.c0);
       return;
     }
     if (sprite === 'SPRING') {
@@ -315,95 +237,42 @@ export class SpriteRenderer {
       ctx.fillRect(sx + 7, sy + 10, 2, 4);
       ctx.fillStyle = palette.c0;
       ctx.fillRect(sx + 4, sy + 4, 8, 4);
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(sx + 5, sy + 5, 6, 1);
       return;
     }
-    if (sprite === 'MALAKOR' || sprite === 'AUTOMATON') {
-      drawDropShadow(ctx, sx + 8, sy + 15, 6, 2, palette.c3);
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(sx + 2, sy + 1, 12, 14);
-      ctx.fillStyle = palette.accent;
-      ctx.fillRect(sx + 5, sy + 4, 6, 4);
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(sx + 6, sy + 5, 1, 2);
-      ctx.fillRect(sx + 9, sy + 5, 1, 2);
+    if (sprite === 'LYRA') {
+      this.drawMatrix(ctx, 'C_LYRA', CHAR_SPRITES.LYRA, sx, sy, palette);
       return;
     }
-
-    // Expressive NPC / Ally
-    drawDropShadow(ctx, sx + 8, sy + 14, 5, 2, palette.c2);
-    ctx.fillStyle = palette.c3;
-    ctx.fillRect(sx + 4, sy + 2, 8, 12);
-    ctx.fillStyle = palette.c0;
-    ctx.fillRect(sx + 5, sy + 4, 6, 5);
-    ctx.fillStyle = sprite === 'LYRA' || sprite === 'NPC_HEALER' ? palette.c1 : palette.c2;
-    ctx.fillRect(sx + 4, sy + 9, 8, 4);
-    ctx.fillStyle = palette.c3;
-    ctx.fillRect(sx + 6, sy + 6, 1, 2);
-    ctx.fillRect(sx + 9, sy + 6, 1, 2);
     if (sprite === 'BRAM') {
-      // Horned helm
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(sx + 3, sy + 2, 2, 2);
-      ctx.fillRect(sx + 11, sy + 2, 2, 2);
+      this.drawMatrix(ctx, 'C_BRAM', CHAR_SPRITES.BRAM, sx, sy, palette);
+      return;
     }
+    if (sprite === 'MALAKOR') {
+      this.drawMatrix(ctx, 'E_MALAKOR', ENEMY_SPRITES.MALAKOR, sx - 5, sy, palette);
+      return;
+    }
+    if (sprite === 'AUTOMATON') {
+      this.drawMatrix(ctx, 'E_AUTOMATON', ENEMY_SPRITES.AUTOMATON, sx - 4, sy, palette);
+      return;
+    }
+    this.drawMatrix(ctx, 'C_NPC', CHAR_SPRITES.NPC, sx, sy, palette);
   }
 
   drawBattleEnemy(ctx, enemy, cx, cy, palette) {
     const bob = Math.round(Math.sin(this.animTime * 3.5 + cx) * 1.5);
-    const x = cx | 0;
-    const y = (cy + bob) | 0;
+    const matrix = ENEMY_SPRITES[enemy.sprite] || ENEMY_SPRITES.SLIME;
+    const scale = enemy.isBoss ? 2 : 1;
+    const w = (matrix[0]?.length || 16) * scale;
+    const h = matrix.length * scale;
+    const x = (cx - w / 2) | 0;
+    const y = (cy - h / 2 + bob) | 0;
 
-    if (enemy.sprite === 'MALAKOR') {
-      drawDropShadow(ctx, x, cy + 19, 16, 3, palette.c3);
-      // Tattered astral cloak & wings
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(x - 16, y - 10, 32, 24);
-      ctx.fillRect(x - 10, y - 16, 20, 30);
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(x - 13, y - 7, 26, 18);
-      // Horned crown & crimson core
-      ctx.fillStyle = palette.accent;
-      ctx.fillRect(x - 6, y - 14, 12, 8);
-      ctx.fillRect(x - 4, y + 1, 8, 8);
-      // Glowing eyes
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(x - 4, y - 10, 2, 2);
-      ctx.fillRect(x + 2, y - 10, 2, 2);
-      if (enemy.charging) {
-        drawStarSparkle(ctx, x - 14, y - 14, this.animTime * 6, palette.accent);
-        drawStarSparkle(ctx, x + 14, y - 14, this.animTime * 6 + 1, palette.accent);
-      }
-      return;
+    drawDropShadow(ctx, cx, (cy + h / 2 - 1) | 0, Math.floor(w * 0.4), enemy.isBoss ? 3 : 2, palette.c3);
+    this.drawMatrix(ctx, `E_${enemy.sprite}`, matrix, x, y, palette, scale);
+
+    if (enemy.charging) {
+      drawStarSparkle(ctx, x - 2, y + 4, this.animTime * 6, palette.accent);
+      drawStarSparkle(ctx, x + w + 2, y + 4, this.animTime * 6 + 1, palette.accent);
     }
-
-    if (enemy.sprite === 'AUTOMATON') {
-      drawDropShadow(ctx, x, cy + 18, 14, 3, palette.c3);
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(x - 14, y - 14, 28, 28);
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(x - 11, y - 11, 22, 22);
-      ctx.fillStyle = palette.c1;
-      ctx.fillRect(x - 8, y - 8, 16, 6);
-      ctx.fillStyle = palette.accent;
-      ctx.fillRect(x - 4, y + 1, 8, 6);
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(x - 5, y - 6, 3, 2);
-      ctx.fillRect(x + 2, y - 6, 3, 2);
-      return;
-    }
-
-    // Standard enemies (20x20 silhouette + detail)
-    drawDropShadow(ctx, x, cy + 11, 9, 2, palette.c2);
-    ctx.fillStyle = palette.c3;
-    ctx.fillRect(x - 10, y - 9, 20, 18);
-    ctx.fillStyle = enemy.sprite === 'WISP' ? palette.accent : palette.c2;
-    ctx.fillRect(x - 8, y - 7, 16, 14);
-    ctx.fillStyle = palette.c1;
-    ctx.fillRect(x - 6, y - 5, 6, 4);
-    ctx.fillStyle = palette.c0;
-    ctx.fillRect(x - 5, y - 2, 3, 3);
-    ctx.fillRect(x + 2, y - 2, 3, 3);
   }
 }

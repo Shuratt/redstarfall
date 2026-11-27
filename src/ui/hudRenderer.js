@@ -3,7 +3,8 @@
  * Dependencies: ids.js, pixel_fx.js.
  */
 import { CANVAS_WIDTH, MAP_IDS } from '../data/ids.js';
-import { drawBattleBackground, drawGbFrame } from './pixel_fx.js';
+import { CHAR_SPRITES } from '../data/sprites.js';
+import { drawBattleBackground, drawDropShadow, drawGbFrame } from './pixel_fx.js';
 
 export class HudRenderer {
   renderExploreHud(ctx, gameState, mapData, palette) {
@@ -56,7 +57,9 @@ export class HudRenderer {
       const ay = 76;
       vfxManager.setTargetPos(ally.uid, ax + 8, ay + 8);
       if (ally.ref.hp <= 0) return;
-      spriteRenderer._drawPlayer(ctx, ax, ay, 'UP', palette);
+      const mat = CHAR_SPRITES[ally.ref.id] || CHAR_SPRITES.KAEL;
+      drawDropShadow(ctx, ax + 8, ay + 15, 5, 2, palette.c2);
+      spriteRenderer.drawMatrix(ctx, `C_${ally.ref.id}`, mat, ax, ay, palette);
     });
 
     // Framed Game Boy battle log box

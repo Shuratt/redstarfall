@@ -4,14 +4,15 @@
  * Dependencies: ids.js, pixel_fx.js.
  */
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from '../data/ids.js';
-import { drawDitherRect, drawGbFrame, drawStarSparkle } from './pixel_fx.js';
+import { CHAR_SPRITES, ENEMY_SPRITES, TILE_SPRITES } from '../data/sprites.js';
+import { drawDitherRect, drawDropShadow, drawGbFrame, drawStarSparkle } from './pixel_fx.js';
 
 export class CutsceneRenderer {
   render(ctx, cutsceneState, gameState, mapData, spriteRenderer, puzzleSystem, palette) {
     if (!cutsceneState) return;
 
     if (cutsceneState.art) {
-      this._renderArtScene(ctx, cutsceneState, palette);
+      this._renderArtScene(ctx, cutsceneState, spriteRenderer, palette);
     } else {
       spriteRenderer.renderWorld(ctx, gameState, mapData, puzzleSystem, palette);
       // Cinematic letterbox bars
@@ -37,14 +38,12 @@ export class CutsceneRenderer {
     }
   }
 
-  _renderArtScene(ctx, st, palette) {
+  _renderArtScene(ctx, st, spriteRenderer, palette) {
     const t = st.elapsed;
     if (st.art === 'STARFALL_SKY') {
       drawDitherRect(ctx, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT, palette.c3, palette.c2, 2);
-      // Twinkling stars
       drawStarSparkle(ctx, 24, 24, t * 3, palette.c0);
       drawStarSparkle(ctx, 130, 18, t * 3 + 1, palette.c0);
-      // Falling Crimson Star
       const prog = Math.min(1, t / 1.8);
       const sx = Math.floor(20 + prog * 100);
       const sy = Math.floor(12 + prog * 68);
@@ -52,12 +51,13 @@ export class CutsceneRenderer {
       ctx.fillRect(sx - 10, sy - 6, 8, 2);
       ctx.fillStyle = palette.accent;
       ctx.fillRect(sx, sy, 6, 6);
-      // Observatory & mountain silhouette
+      // Observatory & forest silhouette using pixel-art trees
       ctx.fillStyle = palette.c3;
       ctx.fillRect(0, 86, CANVAS_WIDTH, 58);
-      ctx.fillRect(108, 66, 28, 22);
-      ctx.fillStyle = palette.c1;
-      ctx.fillRect(114, 72, 6, 8);
+      for (const tx of [8, 28, 48, 72]) {
+        spriteRenderer.drawMatrix(ctx, 'T_TREE', TILE_SPRITES.TREE, tx, 72, palette);
+      }
+      spriteRenderer.drawMatrix(ctx, 'E_MALAKOR', ENEMY_SPRITES.MALAKOR, 108, 66, palette);
     } else if (st.art === 'STAR_PURIFIED') {
       ctx.fillStyle = palette.c0;
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -67,22 +67,27 @@ export class CutsceneRenderer {
       drawStarSparkle(ctx, 104, 36, t * 4 + 2, palette.c3);
       ctx.fillStyle = palette.c2;
       ctx.fillRect(0, 88, CANVAS_WIDTH, 56);
+      spriteRenderer.drawMatrix(ctx, 'C_KAEL', CHAR_SPRITES.KAEL, 72, 74, palette);
     } else if (st.art === 'VILLAGE_PEACE') {
       ctx.fillStyle = palette.c0;
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
       ctx.fillStyle = palette.c1;
       ctx.fillRect(0, 74, CANVAS_WIDTH, 70);
-      // Village cottages
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(22, 48, 32, 26);
-      ctx.fillRect(104, 48, 32, 26);
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(26, 54, 24, 18);
-      ctx.fillRect(108, 54, 24, 18);
+      for (const tx of [10, 134]) {
+        spriteRenderer.drawMatrix(ctx, 'T_TREE', TILE_SPRITES.TREE, tx, 60, palette);
+      }
+      drawDropShadow(ctx, 56, 84, 5, 2, palette.c2);
+      drawDropShadow(ctx, 80, 84, 5, 2, palette.c2);
+      drawDropShadow(ctx, 104, 84, 5, 2, palette.c2);
+      spriteRenderer.drawMatrix(ctx, 'C_KAEL', CHAR_SPRITES.KAEL, 48, 70, palette);
+      spriteRenderer.drawMatrix(ctx, 'C_LYRA', CHAR_SPRITES.LYRA, 72, 70, palette);
+      spriteRenderer.drawMatrix(ctx, 'C_BRAM', CHAR_SPRITES.BRAM, 96, 70, palette);
       drawStarSparkle(ctx, 80, 26, t * 3, palette.accent);
     } else if (st.art === 'CREDITS') {
       drawDitherRect(ctx, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT, palette.c3, palette.c2, 2);
       drawGbFrame(ctx, 14, 16, 132, 76, palette);
+      spriteRenderer.drawMatrix(ctx, 'C_KAEL', CHAR_SPRITES.KAEL, 22, 66, palette);
+      spriteRenderer.drawMatrix(ctx, 'C_LYRA', CHAR_SPRITES.LYRA, 122, 66, palette);
       ctx.fillStyle = palette.c3;
       ctx.font = 'bold 9px monospace';
       ctx.textAlign = 'center';

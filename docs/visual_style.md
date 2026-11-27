@@ -12,7 +12,11 @@
 - **Dithering & Textures (`src/ui/pixel_fx.js`):**
   - Checkerboard 2x2 and 4x4 dither patterns for grass tufts, tree canopies, stone bricks, sky gradients, and battle arenas.
 
-## 2. Cutscene & Animated Sequence Registry (`src/data/cutscenes.js`)
+## 2. Pixel-Art Matrix System (`src/data/sprites.js` & `src/ui/spriteRenderer.js`)
+- All tiles (16×16), characters (16×16), enemies (18×13 to 24×16), and bosses (`AUTOMATON`, `MALAKOR`, rendered at 2× crisp integer scale) are defined as indexed character matrices (`'0'..'3'`, `'A'` accent, `'.'` transparent) in `src/data/sprites.js`.
+- `SpriteRenderer` compiles each matrix once per palette into an offscreen `<canvas>` cache and blits with `imageSmoothingEnabled = false`.
+
+## 3. Cutscene & Animated Sequence Registry (`src/data/cutscenes.js`)
 | ID | Trigger | Purpose |
 |---|---|---|
 | `INTRO_STARFALL` | New Game start | Opening sky starfall + camera pan into Starfall Village |
