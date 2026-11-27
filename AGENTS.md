@@ -28,6 +28,8 @@ node scripts/verify-data.mjs
 ```text
 redstarfall/
 ├── AGENTS.md                 # Architecture map, conventions, schemas, invariants
+├── docs/
+│   └── visual_style.md       # 4-tone Game Boy visual conventions & cutscene registry
 ├── index.html                # Entry point (Game Boy shell + 160x144 canvas + UI overlays)
 ├── styles/
 │   ├── main.css              # Game Boy bezel, responsive scaling, pixel-perfect canvas, retro typography

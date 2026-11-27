@@ -6,6 +6,7 @@
  */
 import {
   CHAR_IDS,
+  CUTSCENE_IDS,
   ENEMY_IDS,
   EVENT_IDS,
   FLAG_IDS,
@@ -29,12 +30,13 @@ const DIR_DELTA = {
 };
 
 export class ExplorationSystem {
-  constructor({ eventBus, stateMachine, puzzleSystem, partySystem, questSystem, uiBridge }) {
+  constructor({ eventBus, stateMachine, puzzleSystem, partySystem, questSystem, cutsceneSystem, uiBridge }) {
     this.eventBus = eventBus;
     this.stateMachine = stateMachine;
     this.puzzleSystem = puzzleSystem;
     this.partySystem = partySystem;
     this.questSystem = questSystem;
+    this.cutsceneSystem = cutsceneSystem;
     this.uiBridge = uiBridge;
     this.moveCooldown = 0;
   }
@@ -113,7 +115,7 @@ export class ExplorationSystem {
       );
       this.moveCooldown = 0.18;
       if (pushed && gameState.flags[FLAG_IDS.OBS_1F_SWITCHES_SOLVED]) {
-        this.uiBridge.showDialogue(['The stone block clicks into the plate! The Runic Barrier vanished!']);
+        this.cutsceneSystem.start(CUTSCENE_IDS.PUZZLE_UNSEAL);
       }
       return;
     }
@@ -352,24 +354,20 @@ export class ExplorationSystem {
         );
         break;
       case 'BOSS_MALAKOR':
-        this.uiBridge.showDialogue(
-          [
-            'Malakor: So, mortals dare climb the Sunken Observatory?',
-            'Malakor: Witness the fury of the Red Starfall!',
-          ],
-          () => {
-            this.stateMachine.transition(STATE_IDS.BATTLE, {
-              enemyIds: [ENEMY_IDS.MALAKOR_THE_FALLEN],
-              isBoss: true,
-              onVictory: () => {
-                gameState.flags[FLAG_IDS.MALAKOR_DEFEATED] = true;
-                gameState.defeatedBosses.push(ENEMY_IDS.MALAKOR_THE_FALLEN);
-                this.questSystem.startOrAdvance(gameState, QUEST_IDS.Q_MAIN_STARFALL, 3);
+        this.cutsceneSystem.start(CUTSCENE_IDS.MALAKOR_CONFRONTATION, () => {
+          this.stateMachine.transition(STATE_IDS.BATTLE, {
+            enemyIds: [ENEMY_IDS.MALAKOR_THE_FALLEN],
+            isBoss: true,
+            onVictory: () => {
+              gameState.flags[FLAG_IDS.MALAKOR_DEFEATED] = true;
+              gameState.defeatedBosses.push(ENEMY_IDS.MALAKOR_THE_FALLEN);
+              this.questSystem.startOrAdvance(gameState, QUEST_IDS.Q_MAIN_STARFALL, 3);
+              this.cutsceneSystem.start(CUTSCENE_IDS.ENDING_SEQUENCE, () => {
                 this.stateMachine.transition(STATE_IDS.VICTORY);
-              },
-            });
-          }
-        );
+              });
+            },
+          });
+        });
         break;
       default:
         break;

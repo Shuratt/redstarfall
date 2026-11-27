@@ -121,7 +121,7 @@ export class UIController {
     el.innerHTML = '';
     el.className = 'ui-overlay';
 
-    if (state === STATE_IDS.BOOT || state === STATE_IDS.EXPLORE) {
+    if (state === STATE_IDS.BOOT || state === STATE_IDS.EXPLORE || state === STATE_IDS.CUTSCENE) {
       el.classList.add('hidden');
       return;
     }

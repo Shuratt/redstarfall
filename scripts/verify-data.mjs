@@ -5,7 +5,8 @@ import { SKILLS } from '../src/data/skills.js';
 import { ENEMIES, ENCOUNTER_TABLES } from '../src/data/enemies.js';
 import { QUESTS, SECRETS } from '../src/data/quests.js';
 import { MAPS } from '../src/data/maps.js';
-import { MAP_IDS } from '../src/data/ids.js';
+import { CUTSCENES } from '../src/data/cutscenes.js';
+import { CUTSCENE_IDS, MAP_IDS } from '../src/data/ids.js';
 
 let checks = 0;
 function ok(msg) {
@@ -82,5 +83,9 @@ for (const [mid, map] of Object.entries(MAPS)) {
 
 assert(Object.keys(QUESTS).length >= 3, 'Expected at least 3 quests');
 assert(Object.keys(MAP_IDS).length === Object.keys(MAPS).length, 'All MAP_IDS mapped');
+for (const cid of Object.values(CUTSCENE_IDS)) {
+  assert(CUTSCENES[cid] && Array.isArray(CUTSCENES[cid].steps) && CUTSCENES[cid].steps.length > 0, `Missing cutscene ${cid}`);
+}
+ok();
 
 console.log(`ALL DATA INTEGRITY CHECKS PASSED (${checks} groups verified).`);

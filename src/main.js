@@ -3,7 +3,7 @@
  * Wires Core, Data, Systems, and UI, registers FSM states, and starts GameLoop.
  * Dependencies: core/*, data/*, systems/*, ui/*.
  */
-import { CANVAS_HEIGHT, CANVAS_WIDTH, EVENT_IDS, MUSIC_IDS, STATE_IDS } from './data/ids.js';
+import { CANVAS_HEIGHT, CANVAS_WIDTH, CUTSCENE_IDS, EVENT_IDS, MUSIC_IDS, STATE_IDS } from './data/ids.js';
 import { MAPS } from './data/maps.js';
 import { EventBus } from './core/eventBus.js';
 import { StateMachine } from './core/stateMachine.js';
@@ -17,9 +17,11 @@ import { QuestSystem } from './systems/questSystem.js';
 import { PuzzleSystem } from './systems/puzzleSystem.js';
 import { ExplorationSystem } from './systems/explorationSystem.js';
 import { CombatSystem } from './systems/combatSystem.js';
+import { CutsceneSystem } from './systems/cutscene.js';
 import { SpriteRenderer } from './ui/spriteRenderer.js';
 import { VfxManager } from './ui/vfxManager.js';
 import { BootScreen } from './ui/bootScreen.js';
+import { CutsceneRenderer } from './ui/cutscene_renderer.js';
 import { HudRenderer } from './ui/hudRenderer.js';
 import { UIController } from './ui/uiController.js';
 
@@ -48,6 +50,8 @@ const spriteRenderer = new SpriteRenderer();
 const vfxManager = new VfxManager(eventBus);
 const hudRenderer = new HudRenderer();
 const bootScreen = new BootScreen(eventBus, stateMachine);
+const cutsceneRenderer = new CutsceneRenderer();
+const cutsceneSystem = new CutsceneSystem({ eventBus, stateMachine, spriteRenderer });
 
 const uiController = new UIController({
   eventBus,
@@ -65,6 +69,7 @@ const explorationSystem = new ExplorationSystem({
   puzzleSystem,
   partySystem,
   questSystem,
+  cutsceneSystem,
   uiBridge: uiController,
 });
 
@@ -76,11 +81,9 @@ const combatSystem = new CombatSystem({
 
 uiController.startNewGame = () => {
   gameState = createInitialGameState();
-  stateMachine.transition(STATE_IDS.EXPLORE);
-  uiController.showDialogue([
-    'A crimson star fell upon the Sunken Observatory north of Starfall Village...',
-    'Speak with Elder Thorne to begin your quest!',
-  ]);
+  cutsceneSystem.start(CUTSCENE_IDS.INTRO_STARFALL, () => {
+    stateMachine.transition(STATE_IDS.EXPLORE);
+  });
 };
 
 // Unlock Web Audio on first user interaction
@@ -168,6 +171,24 @@ stateMachine.register(STATE_IDS.DIALOGUE, {
   },
 });
 
+stateMachine.register(STATE_IDS.CUTSCENE, {
+  update: (dt) => {
+    cutsceneSystem.update(dt);
+    if (input.consumePress(INPUT_ACTIONS.START) || input.consumePress(INPUT_ACTIONS.B)) {
+      cutsceneSystem.skip();
+      return;
+    }
+    if (input.consumePress(INPUT_ACTIONS.A)) {
+      cutsceneSystem.advance();
+    }
+  },
+  render: (c) => {
+    const pal = uiController.getPalette();
+    const mapData = MAPS[gameState.player.mapId];
+    cutsceneRenderer.render(c, cutsceneSystem.active, gameState, mapData, spriteRenderer, puzzleSystem, pal);
+  },
+});
+
 stateMachine.register(STATE_IDS.BATTLE, {
   onEnter: (_prev, ctxData) => {
     combatSystem.startBattle(gameState, ctxData);
@@ -187,7 +208,7 @@ stateMachine.register(STATE_IDS.BATTLE, {
   render: (c) => {
     const pal = uiController.getPalette();
     if (combatSystem.battle) {
-      hudRenderer.renderBattleScene(c, combatSystem.battle, spriteRenderer, vfxManager, pal);
+      hudRenderer.renderBattleScene(c, combatSystem.battle, gameState, spriteRenderer, vfxManager, pal);
     }
   },
 });
