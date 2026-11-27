@@ -200,10 +200,13 @@ export class SpriteRenderer {
   drawHouse(ctx, sx, sy, palette) {
     const x = sx | 0;
     const y = sy | 0;
-    // 48x48 Cottage matching reference style: pitched shingled roof, deep eave shadow, clapboard walls, window & door
+    // Right-side ground shadow
+    ctx.fillStyle = palette.c2;
+    ctx.fillRect(x + 46, y + 24, 3, 22);
+    // Main wall outline
     ctx.fillStyle = palette.c3;
     ctx.fillRect(x + 2, y + 18, 44, 29);
-    // Pitched Roof
+    // Pitched Roof with c0 white gable trim & vertical shingle ribs
     for (let row = 0; row < 18; row++) {
       const inset = Math.max(0, 18 - row);
       ctx.fillStyle = palette.c3;
@@ -211,11 +214,16 @@ export class SpriteRenderer {
       if (row > 1) {
         ctx.fillStyle = palette.c2;
         ctx.fillRect(x + inset + 2, y + row, 44 - inset * 2, 1);
-        // Vertical shingle ribs
         ctx.fillStyle = palette.c3;
         for (let rx = x + inset + 6; rx < x + 44 - inset; rx += 6) {
           ctx.fillRect(rx, y + row, 1, 1);
         }
+      }
+      // White gable trim on bottom-left/right edge of roof
+      if (row >= 14) {
+        ctx.fillStyle = palette.c0;
+        ctx.fillRect(x + inset + 1, y + row, 2, 1);
+        ctx.fillRect(x + 45 - inset, y + row, 2, 1);
       }
     }
     // Deep eave shadow

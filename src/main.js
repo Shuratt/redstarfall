@@ -249,6 +249,8 @@ if (testScene === 'explore') {
   stateMachine.transition(STATE_IDS.EXPLORE);
 } else if (testScene === 'battle') {
   stateMachine.transition(STATE_IDS.BATTLE, { enemyIds: ['MALAKOR_THE_FALLEN'], isBoss: true });
+} else if (testScene === 'enemies') {
+  stateMachine.transition(STATE_IDS.BATTLE, { enemyIds: ['ASH_SLIME', 'SHADOW_WOLF', 'RUNE_SENTINEL'], isBoss: false });
 }
 const loop = new GameLoop(
   (dt) => {

@@ -48,63 +48,31 @@ export function drawGbFrame(ctx, x, y, w, h, palette) {
 }
 
 export function drawBattleBackground(ctx, isDungeon, isBoss, animTime, palette) {
+  // Clean Final Fantasy Legend / SaGa-style high-contrast upper stage
+  ctx.fillStyle = palette.c0;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, 60);
+
   if (isDungeon) {
-    // Dungeon Observatory vaulted stone backdrop
-    drawDitherRect(ctx, 0, 0, CANVAS_WIDTH, 62, palette.c2, palette.c3, 2);
-    // Starry void windows
-    for (const wx of [24, 76, 128]) {
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(wx, 8, 12, 24);
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(wx + 2, 10, 8, 20);
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(wx + 3, 12, 6, 16);
-      drawStarSparkle(ctx, wx + 6, 18, animTime * 2 + wx, isBoss ? palette.accent : palette.c0);
-    }
-    // Stone pillars
-    for (const px of [6, 46, 106, 146]) {
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(px, 0, 10, 62);
-      ctx.fillStyle = palette.c1;
-      ctx.fillRect(px + 2, 0, 3, 62);
-      ctx.fillStyle = palette.c2;
-      ctx.fillRect(px + 5, 0, 3, 62);
-    }
-    // Altar dais for boss
+    // Subtle dithered upper dungeon ceiling band (leaves center stage clean for monster sprites)
+    drawDitherRect(ctx, 0, 0, CANVAS_WIDTH, 10, palette.c2, palette.c0, 2);
+    ctx.fillStyle = palette.c3;
+    ctx.fillRect(0, 10, CANVAS_WIDTH, 1);
     if (isBoss) {
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(42, 50, 76, 12);
-      ctx.fillStyle = palette.c1;
-      ctx.fillRect(44, 52, 72, 3);
-      ctx.fillStyle = palette.accent;
-      ctx.fillRect(74, 56, 12, 2);
-    }
-    // Dungeon floor
-    drawDitherRect(ctx, 0, 62, CANVAS_WIDTH, CANVAS_HEIGHT - 62, palette.c1, palette.c2, 4);
-  } else {
-    // Overworld / Ashen Woods sky & horizon
-    ctx.fillStyle = palette.c0;
-    ctx.fillRect(0, 0, CANVAS_WIDTH, 42);
-    drawDitherRect(ctx, 0, 42, CANVAS_WIDTH, 20, palette.c0, palette.c1, 2);
-    // Distant tree silhouettes
-    ctx.fillStyle = palette.c2;
-    for (let tx = 0; tx < CANVAS_WIDTH; tx += 14) {
-      const h = 14 + ((tx * 7) % 10);
-      ctx.fillRect(tx, 62 - h, 12, h);
-      ctx.fillStyle = palette.c3;
-      ctx.fillRect(tx + 2, 62 - h + 2, 8, h - 4);
-      ctx.fillStyle = palette.c2;
-    }
-    // Grassy arena ground
-    ctx.fillStyle = palette.c1;
-    ctx.fillRect(0, 62, CANVAS_WIDTH, CANVAS_HEIGHT - 62);
-    ctx.fillStyle = palette.c2;
-    for (let gx = 8; gx < CANVAS_WIDTH; gx += 22) {
-      ctx.fillRect(gx, 70, 4, 1);
-      ctx.fillRect(gx + 10, 88, 5, 1);
+      drawStarSparkle(ctx, 18, 22, animTime * 3, palette.accent);
+      drawStarSparkle(ctx, 142, 22, animTime * 3 + 1, palette.accent);
     }
   }
-  // Crisp horizon line
+
+  // Ground arena floor
+  ctx.fillStyle = palette.c1;
+  ctx.fillRect(0, 60, CANVAS_WIDTH, CANVAS_HEIGHT - 60);
   ctx.fillStyle = palette.c3;
-  ctx.fillRect(0, 62, CANVAS_WIDTH, 2);
+  ctx.fillRect(0, 59, CANVAS_WIDTH, 2);
+
+  // Subtle ground tufts
+  ctx.fillStyle = palette.c2;
+  for (let gx = 10; gx < CANVAS_WIDTH; gx += 24) {
+    ctx.fillRect(gx, 72, 4, 1);
+    ctx.fillRect(gx + 10, 88, 5, 1);
+  }
 }
