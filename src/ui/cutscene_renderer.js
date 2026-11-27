@@ -69,20 +69,20 @@ export class CutsceneRenderer {
       ctx.fillRect(0, 88, CANVAS_WIDTH, 56);
       spriteRenderer.drawMatrix(ctx, 'C_KAEL', CHAR_SPRITES.KAEL, 72, 74, palette);
     } else if (st.art === 'VILLAGE_PEACE') {
-      ctx.fillStyle = palette.c0;
-      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
       ctx.fillStyle = palette.c1;
-      ctx.fillRect(0, 74, CANVAS_WIDTH, 70);
-      for (const tx of [10, 134]) {
-        spriteRenderer.drawMatrix(ctx, 'T_TREE', TILE_SPRITES.TREE, tx, 60, palette);
-      }
-      drawDropShadow(ctx, 56, 84, 5, 2, palette.c2);
-      drawDropShadow(ctx, 80, 84, 5, 2, palette.c2);
-      drawDropShadow(ctx, 104, 84, 5, 2, palette.c2);
-      spriteRenderer.drawMatrix(ctx, 'C_KAEL', CHAR_SPRITES.KAEL, 48, 70, palette);
-      spriteRenderer.drawMatrix(ctx, 'C_LYRA', CHAR_SPRITES.LYRA, 72, 70, palette);
-      spriteRenderer.drawMatrix(ctx, 'C_BRAM', CHAR_SPRITES.BRAM, 96, 70, palette);
-      drawStarSparkle(ctx, 80, 26, t * 3, palette.accent);
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      ctx.fillStyle = palette.c0;
+      ctx.fillRect(0, 0, CANVAS_WIDTH, 38);
+      spriteRenderer.drawHouse(ctx, 16, 30, palette);
+      spriteRenderer.drawTent(ctx, 110, 44, palette);
+      spriteRenderer.drawMatrix(ctx, 'T_PINE', TILE_SPRITES.PINE, 140, 28, palette);
+      drawDropShadow(ctx, 56, 90, 5, 2, palette.c2);
+      drawDropShadow(ctx, 80, 90, 5, 2, palette.c2);
+      drawDropShadow(ctx, 104, 90, 5, 2, palette.c2);
+      spriteRenderer.drawMatrix(ctx, 'C_KAEL', CHAR_SPRITES.KAEL, 48, 76, palette);
+      spriteRenderer.drawMatrix(ctx, 'C_LYRA', CHAR_SPRITES.LYRA, 72, 76, palette);
+      spriteRenderer.drawMatrix(ctx, 'C_BRAM', CHAR_SPRITES.BRAM, 96, 76, palette);
+      drawStarSparkle(ctx, 80, 18, t * 3, palette.accent);
     } else if (st.art === 'CREDITS') {
       drawDitherRect(ctx, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT, palette.c3, palette.c2, 2);
       drawGbFrame(ctx, 14, 16, 132, 76, palette);

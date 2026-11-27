@@ -63,7 +63,7 @@ for (const [mid, map] of Object.entries(MAPS)) {
     const target = MAPS[w.targetMap];
     assert(target, `Warp target map missing: ${w.targetMap}`);
     const ch = target.grid[w.targetY]?.[w.targetX];
-    assert(ch && ch !== '#' && ch !== '~', `Warp target (${w.targetX},${w.targetY}) in ${w.targetMap} is solid: ${ch}`);
+    assert(ch && !['#', '~', 'T', 'R', '-', '|', '='].includes(ch), `Warp target (${w.targetX},${w.targetY}) in ${w.targetMap} is solid: ${ch}`);
   }
   for (const c of map.chests || []) {
     if (c.itemId) assert(ITEMS[c.itemId], `Chest ${c.id} missing item ${c.itemId}`);

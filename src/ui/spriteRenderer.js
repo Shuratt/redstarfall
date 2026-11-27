@@ -94,6 +94,17 @@ export class SpriteRenderer {
       }
     }
 
+    // Multi-tile structures (cottages, tents)
+    for (const st of mapData.structures || []) {
+      const sx = st.x * TILE_SIZE - camX;
+      const sy = st.y * TILE_SIZE - camY;
+      if (st.type === 'HOUSE') {
+        this.drawHouse(ctx, sx, sy, palette);
+      } else if (st.type === 'TENT') {
+        this.drawTent(ctx, sx, sy, palette);
+      }
+    }
+
     for (const p of mapData.puzzles || []) {
       if (p.type === 'BLOCK') {
         const pos = puzzleSystem.getBlockPos(gameState, mapData.id, p);
@@ -137,12 +148,23 @@ export class SpriteRenderer {
   }
 
   _drawTile(ctx, ch, tx, ty, sx, sy, gameState, mapData, isDungeon, palette) {
-    const baseKey = isDungeon ? 'T_DFLOOR' : 'T_GRASS';
-    const baseMat = isDungeon ? TILE_SPRITES.DUNGEON_FLOOR : TILE_SPRITES.GRASS;
+    const isAlt = (tx * 3 + ty * 7) % 2 === 1;
+    const baseKey = isDungeon ? 'T_DFLOOR' : isAlt ? 'T_GRASS_B' : 'T_GRASS_A';
+    const baseMat = isDungeon ? TILE_SPRITES.DUNGEON_FLOOR : isAlt ? TILE_SPRITES.GRASS_B : TILE_SPRITES.GRASS_A;
     this.drawMatrix(ctx, baseKey, baseMat, sx, sy, palette);
 
     if (ch === ',') {
       this.drawMatrix(ctx, 'T_PATH', TILE_SPRITES.PATH, sx, sy, palette);
+    } else if (ch === 'T') {
+      this.drawMatrix(ctx, 'T_PINE', TILE_SPRITES.PINE, sx, sy, palette);
+    } else if (ch === 'R') {
+      this.drawMatrix(ctx, 'T_BOULDER', TILE_SPRITES.BOULDER, sx, sy, palette);
+    } else if (ch === '-') {
+      this.drawMatrix(ctx, 'T_FENCE_H', TILE_SPRITES.FENCE_H, sx, sy, palette);
+    } else if (ch === '|') {
+      this.drawMatrix(ctx, 'T_FENCE_V', TILE_SPRITES.FENCE_V, sx, sy, palette);
+    } else if (ch === '=') {
+      this.drawMatrix(ctx, 'T_BENCH', TILE_SPRITES.BENCH, sx, sy, palette);
     } else if (ch === '#' || ch === 'F') {
       if (isDungeon) {
         this.drawMatrix(ctx, 'T_DWALL', TILE_SPRITES.DUNGEON_WALL, sx, sy, palette);
@@ -173,6 +195,82 @@ export class SpriteRenderer {
       if (sw && gameState.flags[sw.flag]) return;
       this.drawMatrix(ctx, 'T_CRACK', TILE_SPRITES.CRACKED_WALL, sx, sy, palette);
     }
+  }
+
+  drawHouse(ctx, sx, sy, palette) {
+    const x = sx | 0;
+    const y = sy | 0;
+    // 48x48 Cottage matching reference style: pitched shingled roof, deep eave shadow, clapboard walls, window & door
+    ctx.fillStyle = palette.c3;
+    ctx.fillRect(x + 2, y + 18, 44, 29);
+    // Pitched Roof
+    for (let row = 0; row < 18; row++) {
+      const inset = Math.max(0, 18 - row);
+      ctx.fillStyle = palette.c3;
+      ctx.fillRect(x + inset, y + row, 48 - inset * 2, 1);
+      if (row > 1) {
+        ctx.fillStyle = palette.c2;
+        ctx.fillRect(x + inset + 2, y + row, 44 - inset * 2, 1);
+        // Vertical shingle ribs
+        ctx.fillStyle = palette.c3;
+        for (let rx = x + inset + 6; rx < x + 44 - inset; rx += 6) {
+          ctx.fillRect(rx, y + row, 1, 1);
+        }
+      }
+    }
+    // Deep eave shadow
+    ctx.fillStyle = palette.c3;
+    ctx.fillRect(x + 2, y + 18, 44, 4);
+    // Clapboard walls
+    ctx.fillStyle = palette.c1;
+    ctx.fillRect(x + 4, y + 22, 40, 23);
+    ctx.fillStyle = palette.c0;
+    for (let wy = y + 23; wy < y + 44; wy += 4) {
+      ctx.fillRect(x + 4, wy, 40, 1);
+    }
+    // Attic emblem
+    ctx.fillStyle = palette.c3;
+    ctx.fillRect(x + 22, y + 19, 4, 5);
+    ctx.fillStyle = palette.c0;
+    ctx.fillRect(x + 23, y + 20, 2, 3);
+    // Framed Window
+    ctx.fillStyle = palette.c3;
+    ctx.fillRect(x + 7, y + 28, 12, 10);
+    ctx.fillStyle = palette.c0;
+    ctx.fillRect(x + 8, y + 29, 10, 8);
+    ctx.fillStyle = palette.c1;
+    ctx.fillRect(x + 13, y + 29, 1, 8);
+    ctx.fillRect(x + 8, y + 33, 10, 1);
+    // Wooden Door
+    ctx.fillStyle = palette.c3;
+    ctx.fillRect(x + 24, y + 27, 15, 19);
+    ctx.fillStyle = palette.c2;
+    ctx.fillRect(x + 26, y + 29, 11, 16);
+    ctx.fillStyle = palette.c0;
+    ctx.fillRect(x + 28, y + 31, 7, 3);
+    ctx.fillRect(x + 34, y + 38, 2, 2);
+  }
+
+  drawTent(ctx, sx, sy, palette) {
+    const x = sx | 0;
+    const y = sy | 0;
+    // 32x32 A-frame Tent matching reference top-left
+    for (let row = 0; row < 28; row++) {
+      const half = Math.min(15, 2 + Math.floor(row * 0.55));
+      ctx.fillStyle = palette.c3;
+      ctx.fillRect(x + 16 - half, y + row + 2, half * 2, 1);
+      if (row > 2 && row < 26) {
+        ctx.fillStyle = palette.c1;
+        ctx.fillRect(x + 16 - half + 2, y + row + 2, half - 2, 1);
+        ctx.fillStyle = palette.c2;
+        ctx.fillRect(x + 16, y + row + 2, half - 2, 1);
+      }
+    }
+    // Tent entrance
+    ctx.fillStyle = palette.c3;
+    ctx.fillRect(x + 12, y + 18, 8, 12);
+    ctx.fillStyle = palette.c0;
+    ctx.fillRect(x + 14, y + 20, 4, 10);
   }
 
   _drawPlate(ctx, sx, sy, active, palette) {

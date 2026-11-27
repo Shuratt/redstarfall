@@ -1,15 +1,15 @@
 /**
- * Game Boy 4-Shade Palettes + Red Starfall Accent.
+ * Game Boy 4-Shade Palettes (Reference Mint-Sage 4-Tone + Red Starfall Accent).
  * Dependencies: None.
  */
 export const PALETTES = {
   RED_STARFALL: {
     id: 'RED_STARFALL',
     name: 'Red Starfall',
-    c0: '#9bbc0f', // Lightest
-    c1: '#8bac0f', // Light
-    c2: '#306230', // Dark
-    c3: '#0f380f', // Darkest
+    c0: '#e0f8d0', // Brightest mint-cream highlight
+    c1: '#88c070', // Sage green primary ground
+    c2: '#346856', // Deep teal-forest mid-dark
+    c3: '#081820', // Deepest near-black outline & shadow
     accent: '#c92a2a', // Crimson starlight accent
   },
   CLASSIC_DMG: {

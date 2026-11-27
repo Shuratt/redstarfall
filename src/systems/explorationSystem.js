@@ -48,7 +48,7 @@ export class ExplorationSystem {
   isTileWalkable(gameState, mapData, x, y, ignorePlayer = false) {
     if (x < 0 || y < 0 || x >= mapData.width || y >= mapData.height) return false;
     const tile = mapData.grid[y][x];
-    if (tile === '#' || tile === '~') return false;
+    if (['#', '~', 'T', 'R', '-', '|', '='].includes(tile)) return false;
 
     if (tile === 'D') {
       const door = (mapData.doors || []).find((d) => d.x === x && d.y === y);
