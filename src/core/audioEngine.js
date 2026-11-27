@@ -58,6 +58,15 @@ export class AudioEngine {
     this.masterGain = null;
     this.volume = 0.35;
     this.muted = false;
+    try {
+      const prefs = JSON.parse(localStorage.getItem('redstarfall_audio_prefs_v1') || 'null');
+      if (prefs && typeof prefs === 'object') {
+        if (typeof prefs.volume === 'number') this.volume = Math.max(0, Math.min(1, prefs.volume));
+        if (typeof prefs.muted === 'boolean') this.muted = prefs.muted;
+      }
+    } catch {
+      // Ignore corrupted audio prefs
+    }
     this.currentMusic = MUSIC_IDS.NONE;
     this._musicTimer = null;
     this._stepIndex = 0;
@@ -83,12 +92,25 @@ export class AudioEngine {
 
   setVolume(val) {
     this.volume = Math.max(0, Math.min(1, Number(val)));
+    this._savePrefs();
     this._syncGain();
   }
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    this._savePrefs();
     this._syncGain();
+  }
+
+  _savePrefs() {
+    try {
+      localStorage.setItem(
+        'redstarfall_audio_prefs_v1',
+        JSON.stringify({ volume: this.volume, muted: this.muted })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
   }
 
   toggleMute() {

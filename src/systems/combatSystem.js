@@ -18,6 +18,10 @@ export class CombatSystem {
   }
 
   startBattle(gameState, context) {
+    if (this._endTimer) {
+      clearTimeout(this._endTimer);
+      this._endTimer = null;
+    }
     const enemies = (context.enemyIds || []).slice(0, 3).map((id, idx) => {
       const tpl = ENEMIES[id];
       return {
@@ -394,16 +398,24 @@ export class CombatSystem {
         this._log(`${lu.name} reached Lv.${lu.level}!`);
       }
 
-      setTimeout(() => this._finishAndReturn(gameState, true), 1100);
+      this._endTimer = setTimeout(() => {
+        this._endTimer = null;
+        if (this.stateMachine.current === STATE_IDS.BATTLE) {
+          this._finishAndReturn(gameState, true);
+        }
+      }, 1100);
       return true;
     }
 
     if (!anyAllyAlive) {
       this.battle.phase = 'ENDED';
       this._log('The party has fallen...');
-      setTimeout(() => {
+      this._endTimer = setTimeout(() => {
+        this._endTimer = null;
         this.battle = null;
-        this.stateMachine.transition(STATE_IDS.GAME_OVER);
+        if (this.stateMachine.current === STATE_IDS.BATTLE) {
+          this.stateMachine.transition(STATE_IDS.GAME_OVER);
+        }
       }, 1000);
       return true;
     }

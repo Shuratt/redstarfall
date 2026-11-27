@@ -159,6 +159,10 @@ export class ExplorationSystem {
     gameState.player.stepCounter = 0;
 
     const nextMap = MAPS[warp.targetMap];
+    // Reset un-solved pushable blocks on map entry to prevent block soft-locks
+    if (warp.targetMap === MAP_IDS.SUNKEN_OBSERVATORY_1F && !gameState.flags[FLAG_IDS.OBS_1F_SWITCHES_SOLVED]) {
+      delete gameState.puzzleStates.pushedBlocks[`${MAP_IDS.SUNKEN_OBSERVATORY_1F}:blk1`];
+    }
     this.eventBus.emit(EVENT_IDS.PLAY_SFX, { sfxId: SFX_IDS.DOOR });
     this.eventBus.emit(EVENT_IDS.MAP_CHANGED, { mapId: warp.targetMap, mapName: nextMap.name });
     this.eventBus.emit(EVENT_IDS.PLAY_MUSIC, { musicId: nextMap.music });

@@ -51,6 +51,13 @@ export class UIController {
       this.eventBus.emit(EVENT_IDS.PLAY_SFX, { sfxId: SFX_IDS.CURSOR });
     });
 
+    if (this.els.muteBtn) {
+      this.els.muteBtn.textContent = this.audioEngine.muted ? 'Audio: OFF' : 'Audio: ON';
+    }
+    if (this.els.volSlider) {
+      this.els.volSlider.value = String(Math.round(this.audioEngine.volume * 100));
+    }
+
     this.els.muteBtn?.addEventListener('click', () => {
       this.audioEngine.unlock();
       const muted = this.audioEngine.toggleMute();
